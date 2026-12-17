@@ -81,7 +81,11 @@
     "cross-spawn": "^7.1.1",
     "terser": "^5.51.3",
     "@expo/cli": "^58.1.20",
-    "@expo/metro-config": { "glob": "^14.0.6" },
-    "test-exclude@^7.0.0": { "glob": "^14.0.6" }
+    "@expo/metro-config": {
+      "glob": "^14.0.6"
+    },
+    "test-exclude@^7.0.0": {
+      "glob": "^14.0.6"
+    }
   }
 }
