@@ -21,6 +21,7 @@ When a new Expo SDK is released, we should also publish a matching major version
 - create a new **next** branch based on the new **main** branch (e.g. `v48/next`)
 - create a feature branch from which the changes to support the new version are to be made (e.g. `PLAT-1234-support-v48`)
 - make the required dependency changes for the latest Expo version
+- check and update the peer dependency ranges (see [Peer dependency check](#peer-dependency-check-for-major-releases) below)
 - make a PR from the feature branch targeting the new **next** branch (e.g. `PLAT-1234-support-v48` to `v48/next`)
 - create a release branch from **next** (e.g. `release/v48.0.0`) 
 - update the version number and release date in the changelog
@@ -39,6 +40,31 @@ graph TD;
     v48/next-->release/v48;
     release/v48-. PR .->v48/main;
 ```
+
+#### Peer dependency check for major releases
+
+The release script (`npm version`) only changes the package version. It never updates `peerDependencies` or `dependencies`, so a new major release can ship with ranges that don't include the new Expo SDK. Users then get `npm ERESOLVE` errors when installing it next to the new SDK.
+
+On the feature branch, before it is merged into the new **next** branch (and again on the release PR):
+
+1. List the current ranges:
+
+    ```sh
+    npm pkg get peerDependencies dependencies
+    ```
+
+2. Add the new Expo SDK major to each peer dependency range in `package.json`. Keep the older majors that are still supported; drop a major only when support for it ends.
+
+    | Peer dependency | Range style | Example for Expo 59 |
+    |---|---|---|
+    | `expo` | caret per major | append `\|\| ^59.0.0` |
+    | `expo-constants` | tilde per major, never caret. From SDK 55 its version matches the SDK number (SDK 54 used `~18.0.8`); check it with `npm view expo-constants@~59 version` | append `\|\| ~59.0.0` |
+    | `react` | `*` (React is not tied to an Expo SDK) | no change |
+
+3. If the release needs a newer major of `@bugsnag/react-native-performance` (a regular dependency here, not a peer), update its range in `dependencies` to `^X.0.0`.
+4. Bump the dev dependencies for the new SDK (`expo`, `expo-constants`, `jest-expo`, and `react` / `react-native` when the SDK requires it), then run `npm install` at the repository root and make sure it completes without `ERESOLVE` errors.
+5. Make sure the unit tests and the end-to-end tests for the new Expo version pass on the release PR before merging. The end-to-end job installs the packed package into a freshly generated fixture app for that SDK, so it is the check that users can install the release next to the new SDK.
+6. Mention the new supported Expo version in the changelog entry for the release.
 
 ## Publish the release
 
